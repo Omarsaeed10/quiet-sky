@@ -1,0 +1,2075 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>بصي كده</title>
+  <meta name="theme-color" content="#04020a" />
+  <meta property="og:title" content="بصي كده" />
+  <meta property="og:description" content="حاجة بسيطة على السريع" />
+  <meta property="og:type" content="website" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Cairo:wght@300;400;500&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400;1,600&family=Plus+Jakarta+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #04020a;
+      --glass: rgba(16, 10, 28, 0.48);
+      --glass-border: rgba(255, 225, 235, 0.14);
+      --text-main: #fff5f8;
+      --text-sub: rgba(255, 214, 228, 0.72);
+      --accent: #ff9ebb;
+      --accent-glow: rgba(255, 130, 172, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text-main);
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      user-select: none;
+    }
+
+    #gl-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    #gl-canvas:active {
+      cursor: grabbing;
+    }
+
+    /* Editorial Overlay */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      padding: clamp(20px, 4vw, 42px) 24px clamp(22px, 4vh, 38px);
+      z-index: 10;
+      transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .overlay.hidden-ui {
+      opacity: 0;
+    }
+
+    .top-hint {
+      font-size: 11px;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: rgba(255, 230, 240, 0.48);
+      font-weight: 400;
+      opacity: 0;
+      transform: translateY(-6px);
+      animation: fadeDown 1.2s ease 0.5s forwards;
+      text-align: center;
+    }
+
+    .center-spacer {
+      flex: 1;
+    }
+
+    .message-wrap {
+      text-align: center;
+      margin-bottom: clamp(18px, 3vh, 28px);
+      opacity: 0;
+      transform: translateY(16px);
+      transition: opacity 1.5s cubic-bezier(0.16, 1, 0.3, 1),
+                  transform 1.5s cubic-bezier(0.16, 1, 0.3, 1);
+      max-width: min(90vw, 680px);
+    }
+
+    .message-wrap.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .message-title {
+      font-family: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+      font-weight: 500;
+      font-style: italic;
+      font-size: clamp(1.75rem, 4.2vw, 3.2rem);
+      line-height: 1.12;
+      letter-spacing: 0.02em;
+      background: linear-gradient(135deg, #ffffff 0%, #ffdbe8 45%, #ff9ec2 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 0 28px var(--accent-glow));
+    }
+
+    .message-sub {
+      margin-top: 10px;
+      font-size: clamp(0.85rem, 1.5vw, 1.02rem);
+      font-weight: 300;
+      letter-spacing: 0.2em;
+      text-transform: lowercase;
+      color: var(--text-sub);
+    }
+
+    .message-title.is-arabic {
+      font-family: 'Amiri', 'Cairo', Georgia, serif;
+      font-style: normal;
+      letter-spacing: 0;
+      line-height: 1.3;
+    }
+
+    .message-sub.is-arabic {
+      font-family: 'Cairo', 'Plus Jakarta Sans', sans-serif;
+      letter-spacing: 0;
+      text-transform: none;
+    }
+
+    .secret-whisper {
+      margin-top: 12px;
+      font-size: clamp(0.78rem, 1.3vw, 0.92rem);
+      font-style: italic;
+      color: rgba(255, 228, 200, 0.86);
+      letter-spacing: 0.08em;
+      text-shadow: 0 0 18px rgba(255, 195, 145, 0.42);
+      opacity: 0;
+      max-height: 0;
+      overflow: hidden;
+      transform: translateY(8px);
+      transition: opacity 1.4s ease, transform 1.4s ease, max-height 0.8s ease;
+    }
+
+    .secret-whisper.visible {
+      opacity: 1;
+      max-height: 60px;
+      transform: translateY(0);
+    }
+
+    .secret-whisper.is-arabic {
+      font-family: 'Cairo', 'Plus Jakarta Sans', sans-serif;
+      font-style: normal;
+      letter-spacing: 0;
+    }
+
+    .galaxy-invite {
+      position: fixed;
+      bottom: clamp(100px, 16vh, 145px);
+      left: 50%;
+      transform: translateX(-50%);
+      text-align: center;
+      pointer-events: none;
+      transition: opacity 0.8s ease, transform 0.8s ease;
+      z-index: 9;
+    }
+
+    .galaxy-invite.hide {
+      opacity: 0;
+      transform: translateX(-50%) translateY(10px);
+    }
+
+    .galaxy-invite .invite-line {
+      font-family: 'Cormorant Garamond', 'Amiri', Georgia, serif;
+      font-style: italic;
+      font-size: clamp(1.35rem, 3.2vw, 2rem);
+      color: rgba(255, 240, 246, 0.94);
+      text-shadow: 0 2px 18px rgba(4, 2, 10, 0.95), 0 0 24px rgba(255, 160, 198, 0.45);
+    }
+
+    .galaxy-invite .invite-line.is-arabic {
+      font-family: 'Amiri', 'Cairo', Georgia, serif;
+      font-style: normal;
+      letter-spacing: 0;
+    }
+
+    .galaxy-invite .invite-tap {
+      margin-top: 10px;
+      display: inline-block;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(8, 4, 18, 0.55);
+      border: 1px solid rgba(255, 225, 235, 0.14);
+      backdrop-filter: blur(8px);
+      font-size: 11px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: rgba(255, 230, 240, 0.85);
+      animation: pulseText 2.4s ease-in-out infinite;
+    }
+
+    .galaxy-invite .invite-tap.is-arabic {
+      font-family: 'Cairo', 'Plus Jakarta Sans', sans-serif;
+      letter-spacing: 0;
+      text-transform: none;
+      font-size: 12px;
+    }
+
+    @keyframes pulseText {
+      0%, 100% { opacity: 0.42; }
+      50% { opacity: 0.92; }
+    }
+
+    /* Glassmorphic Controls */
+    .controls-bar {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px;
+      border-radius: 999px;
+      background: var(--glass);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      opacity: 0;
+      transform: translateY(10px);
+      animation: fadeUp 1s ease 0.9s forwards;
+    }
+
+    .pill-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: rgba(255, 236, 244, 0.72);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      padding: 8px 15px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pill-btn:hover {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .pill-btn.active {
+      color: #16091a;
+      background: linear-gradient(135deg, #fff2f6, #ffb2cc);
+      box-shadow: 0 0 20px rgba(255, 160, 198, 0.4);
+    }
+
+    .divider {
+      width: 1px;
+      height: 18px;
+      background: rgba(255, 255, 255, 0.12);
+      margin: 0 2px;
+    }
+
+    .icon-btn {
+      padding: 8px 11px;
+    }
+
+    .credit-line {
+      margin-top: 12px;
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      color: rgba(255, 224, 236, 0.42);
+      font-weight: 300;
+      text-align: center;
+      opacity: 0;
+      animation: fadeUp 1s ease 1.15s forwards;
+    }
+
+    .credit-line span {
+      color: rgba(255, 238, 245, 0.68);
+      font-weight: 400;
+    }
+
+    /* Customize Drawer */
+    .drawer {
+      position: fixed;
+      bottom: 92px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px) scale(0.97);
+      width: min(92vw, 370px);
+      padding: 20px;
+      border-radius: 20px;
+      background: rgba(14, 9, 25, 0.78);
+      border: 1px solid rgba(255, 225, 235, 0.16);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      z-index: 20;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .drawer.open {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0) scale(1);
+    }
+
+    .drawer h3 {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 1.35rem;
+      font-weight: 500;
+      margin-bottom: 14px;
+      color: #fff4f8;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .field {
+      margin-bottom: 12px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: rgba(255, 220, 232, 0.6);
+      margin-bottom: 6px;
+    }
+
+    .field input {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 225, 235, 0.15);
+      border-radius: 10px;
+      padding: 9px 12px;
+      color: #fff;
+      font-family: inherit;
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .field input:focus {
+      border-color: rgba(255, 168, 200, 0.65);
+    }
+
+    .presets-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .preset-chip {
+      border: 1px solid rgba(255, 225, 235, 0.16);
+      background: rgba(255, 255, 255, 0.05);
+      color: rgba(255, 240, 245, 0.85);
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 11px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .preset-chip:hover {
+      background: rgba(255, 170, 202, 0.18);
+      border-color: rgba(255, 185, 210, 0.55);
+    }
+
+    .themes-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .theme-chip {
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.04);
+      color: rgba(255, 240, 245, 0.8);
+      border-radius: 10px;
+      padding: 8px 6px;
+      font-size: 11px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s;
+    }
+
+    .theme-chip.active {
+      border-color: rgba(255, 185, 210, 0.7);
+      background: rgba(255, 160, 198, 0.14);
+      color: #fff;
+    }
+
+    .swatch {
+      width: 24px;
+      height: 8px;
+      border-radius: 99px;
+    }
+
+    .drawer-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .action-btn {
+      flex: 1;
+      border: 1px solid rgba(255, 225, 235, 0.18);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .action-btn:hover {
+      background: rgba(255, 255, 255, 0.15);
+    }
+
+    .action-btn.primary {
+      background: linear-gradient(135deg, #ffe5ee, #ffa3c2);
+      color: #19091c;
+      border: none;
+    }
+
+    .floating-eye {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 15;
+      width: 38px;
+      height: 38px;
+      border-radius: 999px;
+      border: 1px solid var(--glass-border);
+      background: var(--glass);
+      color: rgba(255, 240, 245, 0.7);
+      backdrop-filter: blur(12px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s, color 0.2s;
+    }
+
+    .floating-eye.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .floating-eye:hover {
+      color: #fff;
+    }
+
+    @keyframes fadeDown {
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeUp {
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .fallback-error {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 32px;
+      background: #07030f;
+      color: #ffdbe8;
+      z-index: 100;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gl-canvas"></canvas>
+
+  <div class="overlay" id="overlay">
+    <div class="top-hint">Drag to Orbit &middot; Scroll to Zoom &middot; Tap Stars</div>
+    <div class="center-spacer"></div>
+
+    <div class="galaxy-invite" id="galaxyInvite">
+      <div class="invite-line is-arabic" id="inviteLine" dir="auto">بصي كده…</div>
+      <div class="invite-tap is-arabic" id="inviteTap" dir="auto">جربي تدوسي</div>
+    </div>
+
+    <div class="message-wrap" id="messageWrap">
+      <div class="message-title is-arabic" id="msgTitle" dir="auto">حاجة بسيطة على السريع</div>
+      <div class="message-sub is-arabic" id="msgSub" dir="auto">بس حبيت تعرفي إنك فارقة معايا</div>
+      <div class="secret-whisper is-arabic" id="msgWhisper" dir="auto">قوليلي رأيك لما تخلصي</div>
+    </div>
+
+    <div class="controls-bar" id="controlsBar">
+      <button class="pill-btn active" data-mode="0" id="btnGalaxy">Cosmos</button>
+      <button class="pill-btn" data-mode="1" id="btnHeart">Align</button>
+      <div class="divider"></div>
+      <button class="pill-btn icon-btn" id="btnPulse" title="Pulse">✦</button>
+      <button class="pill-btn icon-btn" id="btnAudio" title="Cosmic Sound (M)" aria-label="Toggle Sound">
+        <svg id="audioIconOn" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+        <svg id="audioIconOff" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+      </button>
+      <button class="pill-btn icon-btn" id="btnEdit" title="Customize Hint">✎</button>
+      <button class="pill-btn icon-btn" id="btnFullscreen" title="Enter Fullscreen (F)" aria-label="Toggle Fullscreen">
+        <svg id="fsIconEnter" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+        <svg id="fsIconExit" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;"><path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/></svg>
+      </button>
+      <button class="pill-btn icon-btn" id="btnHide" title="Cinema Mode (H)">◉</button>
+    </div>
+    <div class="credit-line">designed with love by <span>Omar Saeed</span></div>
+  </div>
+
+  <button class="floating-eye" id="btnShowUI" title="Show Controls (H)">◎</button>
+
+  <div class="drawer" id="drawer">
+    <h3>
+      <span>Customize Hint</span>
+      <button class="pill-btn icon-btn" id="btnCloseDrawer" style="padding:4px 8px;">✕</button>
+    </h3>
+    <div class="field">
+      <label>Quick Hint Vibes</label>
+      <div class="presets-row">
+        <button class="preset-chip" data-m="حاجة بسيطة على السريع" data-s="بس حبيت تعرفي إنك فارقة معايا" data-w="قوليلي رأيك لما تخلصي" data-lang="ar">بسيط ولطيف</button>
+        <button class="preset-chip" data-m="عملتلك دي مخصوص" data-s="عشان بقالي فترة مبسوط وإحنا بنتكلم" data-w="بس كده" data-lang="ar">واقعي هادي</button>
+        <button class="preset-chip" data-m="تلميح صغير كده" data-s="بدل ما أفضل ساكت" data-w="اسمك على فكرة بيقول الباقي لوحده" data-lang="ar">تلميح سريع</button>
+        <button class="preset-chip" data-m="هو طب الأسنان فيه حاجة بتفسّر…" data-s="ليه كل ما أشوفك بتضحكي بتلخبط؟" data-w="بسأل بجد" data-lang="ar">طب أسنان</button>
+        <button class="preset-chip" data-m="not making a big deal out of it," data-s="just think you’re really easy to like" data-w="that’s it. you can smile now." data-lang="en">Natural EN</button>
+      </div>
+    </div>
+    <div class="field">
+      <label>Main Hint</label>
+      <input type="text" id="inputMsg" dir="auto" value="حاجة بسيطة على السريع" maxlength="75" />
+    </div>
+    <div class="field">
+      <label>Subline</label>
+      <input type="text" id="inputSub" dir="auto" value="بس حبيت تعرفي إنك فارقة معايا" maxlength="90" />
+    </div>
+    <div class="field">
+      <label>Secret Whisper (Appears After Reveal)</label>
+      <input type="text" id="inputWhisper" dir="auto" value="قوليلي رأيك لما تخلصي" maxlength="95" />
+    </div>
+    <div class="field">
+      <label>Nebula Palette</label>
+      <div class="themes-row">
+        <button class="theme-chip active" data-theme="rosegold">
+          <span class="swatch" style="background:linear-gradient(90deg,#ff6a9b,#ffd0a6,#fff5f8);"></span>
+          Rose Gold
+        </button>
+        <button class="theme-chip" data-theme="celestial">
+          <span class="swatch" style="background:linear-gradient(90deg,#627bff,#d98cff,#eef4ff);"></span>
+          Celestial
+        </button>
+        <button class="theme-chip" data-theme="ember">
+          <span class="swatch" style="background:linear-gradient(90deg,#ff3b5c,#ffae52,#fff2dc);"></span>
+          Solar Ember
+        </button>
+      </div>
+    </div>
+    <div class="drawer-actions">
+      <button class="action-btn" id="btnCopyLink">Copy Share URL</button>
+      <button class="action-btn primary" id="btnExportHtml">Save HTML</button>
+    </div>
+  </div>
+
+  <div class="fallback-error" id="fallbackError">
+    <div>
+      <h2 style="font-family:Georgia,serif;margin-bottom:10px;">WebGL2 Required</h2>
+      <p style="opacity:0.75;">Please open this file in a modern browser (Chrome, Edge, Safari, or Firefox).</p>
+    </div>
+  </div>
+
+  <script>
+  (() => {
+    const canvas = document.getElementById('gl-canvas');
+    const gl = canvas.getContext('webgl2', {
+      alpha: false,
+      antialias: false,
+      depth: false,
+      stencil: false,
+      powerPreference: 'high-performance'
+    });
+
+    if (!gl) {
+      document.getElementById('fallbackError').style.display = 'flex';
+      return;
+    }
+
+    const canFloatFBO = !!(
+      gl.getExtension('EXT_color_buffer_float') &&
+      gl.getExtension('OES_texture_float_linear')
+    );
+
+    // ---------- Palettes ----------
+    const PALETTES = {
+      rosegold: {
+        c1: [1.0, 0.28, 0.50],   // rich rose
+        c2: [1.0, 0.76, 0.62],   // champagne rose-gold
+        c3: [1.0, 0.95, 0.98],   // starlight core
+        nebA: [0.16, 0.03, 0.14],
+        nebB: [0.05, 0.03, 0.16],
+        accent: '#ff9ebb',
+        glow: 'rgba(255, 130, 172, 0.35)'
+      },
+      celestial: {
+        c1: [0.36, 0.52, 1.0],   // astral sapphire
+        c2: [0.85, 0.48, 1.0],   // amethyst mist
+        c3: [0.94, 0.97, 1.0],   // diamond white
+        nebA: [0.05, 0.06, 0.22],
+        nebB: [0.13, 0.04, 0.20],
+        accent: '#a9c4ff',
+        glow: 'rgba(130, 170, 255, 0.35)'
+      },
+      ember: {
+        c1: [1.0, 0.18, 0.30],   // crimson
+        c2: [1.0, 0.66, 0.26],   // amber gold
+        c3: [1.0, 0.96, 0.88],   // warm white
+        nebA: [0.20, 0.04, 0.08],
+        nebB: [0.08, 0.02, 0.12],
+        accent: '#ffb27a',
+        glow: 'rgba(255, 150, 95, 0.35)'
+      }
+    };
+
+    let currentTheme = 'rosegold';
+
+    // ---------- URL Hash State ----------
+    const msgTitleEl = document.getElementById('msgTitle');
+    const msgSubEl = document.getElementById('msgSub');
+    const msgWhisperEl = document.getElementById('msgWhisper');
+    const inviteLineEl = document.getElementById('inviteLine');
+    const inviteTapEl = document.getElementById('inviteTap');
+    const inputMsg = document.getElementById('inputMsg');
+    const inputSub = document.getElementById('inputSub');
+    const inputWhisper = document.getElementById('inputWhisper');
+
+    function updateTextClasses() {
+      const ar = /[\u0600-\u06FF]/;
+      const isTitleAr = ar.test(msgTitleEl.textContent);
+      const isSubAr = ar.test(msgSubEl.textContent);
+      const isWhisperAr = ar.test(msgWhisperEl.textContent);
+      msgTitleEl.classList.toggle('is-arabic', isTitleAr);
+      msgSubEl.classList.toggle('is-arabic', isSubAr);
+      msgWhisperEl.classList.toggle('is-arabic', isWhisperAr);
+
+      const useArInvite = isTitleAr || isSubAr;
+      inviteLineEl.textContent = useArInvite
+        ? 'بصي كده…'
+        : 'hey, quick thing…';
+      inviteTapEl.textContent = useArInvite
+        ? 'جربي تدوسي'
+        : 'tap once';
+      inviteLineEl.classList.toggle('is-arabic', useArInvite);
+      inviteTapEl.classList.toggle('is-arabic', useArInvite);
+    }
+
+    function loadHashParams() {
+      const isProdGift = location.hostname.endsWith('netlify.app') || location.hostname.endsWith('github.io');
+      if (!location.hash || location.hash.length < 2) {
+        if (isProdGift) document.getElementById('btnEdit').style.display = 'none';
+        updateTextClasses();
+        return;
+      }
+      const params = new URLSearchParams(location.hash.slice(1));
+      if (params.has('m')) {
+        const m = params.get('m');
+        msgTitleEl.textContent = m;
+        inputMsg.value = m;
+      }
+      if (params.has('s')) {
+        const s = params.get('s');
+        msgSubEl.textContent = s;
+        inputSub.value = s;
+      }
+      if (params.has('w')) {
+        const w = params.get('w');
+        msgWhisperEl.textContent = w;
+        inputWhisper.value = w;
+      }
+      if (params.has('t') && PALETTES[params.get('t')]) {
+        applyTheme(params.get('t'));
+      }
+      if (params.get('gift') === '1' || (isProdGift && params.get('edit') !== '1')) {
+        document.getElementById('btnEdit').style.display = 'none';
+      }
+      updateTextClasses();
+    }
+
+    // ---------- Shader Helpers ----------
+    function compileShader(type, src) {
+      const s = gl.createShader(type);
+      gl.shaderSource(s, src);
+      gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+        console.error(gl.getShaderInfoLog(s));
+        throw new Error(gl.getShaderInfoLog(s));
+      }
+      return s;
+    }
+
+    function createProgram(vsSrc, fsSrc) {
+      const p = gl.createProgram();
+      gl.attachShader(p, compileShader(gl.VERTEX_SHADER, vsSrc));
+      gl.attachShader(p, compileShader(gl.FRAGMENT_SHADER, fsSrc));
+      gl.linkProgram(p);
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+        console.error(gl.getProgramInfoLog(p));
+        throw new Error(gl.getProgramInfoLog(p));
+      }
+      return p;
+    }
+
+    // ---------- Shaders ----------
+    const QUAD_VS = `#version 300 es
+    precision highp float;
+    const vec2 POS[3] = vec2[](vec2(-1.0, -1.0), vec2(3.0, -1.0), vec2(-1.0, 3.0));
+    out vec2 vUv;
+    void main() {
+      vUv = POS[gl_VertexID] * 0.5 + 0.5;
+      gl_Position = vec4(POS[gl_VertexID], 0.0, 1.0);
+    }`;
+
+    const BG_FS = `#version 300 es
+    precision highp float;
+    in vec2 vUv;
+    out vec4 fragColor;
+    uniform float uTime;
+    uniform vec2 uResolution;
+    uniform vec2 uCamAngle;
+    uniform vec3 uNebA;
+    uniform vec3 uNebB;
+    uniform vec3 uC2;
+    uniform vec3 uC3;
+
+    float hash(vec2 p) {
+      return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+    }
+
+    float hash1(float n) {
+      return fract(sin(n) * 43758.5453123);
+    }
+
+    float shootingStar(vec2 p, float time, float period, float seedOff) {
+      float cy = floor(time / period);
+      float lt = fract(time / period);
+      float activeWin = 0.22;
+      if (lt > activeWin) return 0.0;
+      float t = lt / activeWin;
+
+      float r1 = hash1(cy * 13.7 + seedOff);
+      float r2 = hash1(cy * 29.3 + seedOff + 4.1);
+      float r3 = hash1(cy * 47.9 + seedOff + 9.7);
+
+      vec2 start = vec2((r1 - 0.5) * 1.45, 0.12 + r2 * 0.36);
+      float ang = -0.35 - r3 * 0.45 + (r1 > 0.5 ? -2.35 : 0.0);
+      vec2 dir = vec2(cos(ang), sin(ang));
+      float travel = 0.85 + r2 * 0.45;
+      float tailLen = 0.24 * sin(t * 3.14159265);
+
+      vec2 head = start + dir * (t * travel);
+      vec2 tail = head - dir * tailLen;
+
+      vec2 pa = p - tail, ba = head - tail;
+      float h = clamp(dot(pa, ba) / max(1e-5, dot(ba, ba)), 0.0, 1.0);
+      float d = length(pa - ba * h);
+
+      float fade = smoothstep(0.0, 0.25, t) * (1.0 - smoothstep(0.65, 1.0, t));
+      float trail = smoothstep(0.0, 1.0, h);
+      float line = exp(-d * 480.0) * trail * 1.4 + exp(-d * 110.0) * trail * 0.28;
+      float headGlow = exp(-length(p - head) * 160.0) * 1.25;
+      return (line + headGlow) * fade;
+    }
+
+    float noise(vec2 p) {
+      vec2 i = floor(p);
+      vec2 f = fract(p);
+      f = f * f * (3.0 - 2.0 * f);
+      return mix(
+        mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+        mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x),
+        f.y
+      );
+    }
+
+    float fbm(vec2 p) {
+      float v = 0.0;
+      float a = 0.5;
+      mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
+      for (int i = 0; i < 4; i++) {
+        v += a * noise(p);
+        p = rot * p * 2.05;
+        a *= 0.5;
+      }
+      return v;
+    }
+
+    void main() {
+      vec2 aspect = vec2(uResolution.x / max(1.0, uResolution.y), 1.0);
+      vec2 p = (vUv - 0.5) * aspect;
+      vec2 shift = vec2(uCamAngle.x * 0.14, uCamAngle.y * 0.14);
+
+      float n1 = fbm(p * 1.45 + shift + vec2(uTime * 0.018, -uTime * 0.012));
+      float n2 = fbm(p * 2.1 - shift * 0.7 + vec2(-uTime * 0.014, uTime * 0.02));
+
+      float centerGlow = exp(-dot(p, p) * 2.4);
+      vec3 base = vec3(0.008, 0.004, 0.018);
+      vec3 nebula = uNebA * smoothstep(0.28, 0.88, n1) * 0.42
+                  + uNebB * smoothstep(0.32, 0.92, n2) * 0.50;
+      vec3 col = base + nebula * (0.28 + 0.72 * centerGlow);
+      col += (uNebA * 0.45 + uNebB * 0.25) * centerGlow * 0.28;
+
+      float m1 = shootingStar(p, uTime + 1.4, 5.4, 1.0);
+      float m2 = shootingStar(p, uTime + 4.1, 7.8, 19.0);
+      col += mix(uC2, uC3, 0.65) * (m1 + m2);
+
+      fragColor = vec4(col, 1.0);
+    }`;
+
+    const PARTICLE_VS = `#version 300 es
+    precision highp float;
+
+    layout(location = 0) in vec3 aGalaxy;
+    layout(location = 1) in vec3 aHeart;
+    layout(location = 2) in vec4 aMeta; // x: phase, y: size, z: colorMix, w: role
+    layout(location = 3) in vec3 aNormal;
+
+    uniform mat4 uProj;
+    uniform mat4 uView;
+    uniform vec3 uCamPos;
+    uniform float uTime;
+    uniform float uMorph;
+    uniform float uBeat;
+    uniform float uPulseAge;
+    uniform vec3 uMouseWorld;
+    uniform float uMouseActive;
+    uniform float uPixelRatio;
+    uniform float uFocusDist;
+    uniform vec3 uC1;
+    uniform vec3 uC2;
+    uniform vec3 uC3;
+
+    out vec3 vColor;
+    out float vAlpha;
+    out float vSoftness;
+    out float vStar;
+
+    vec3 rotateY(vec3 v, float a) {
+      float c = cos(a), s = sin(a);
+      return vec3(v.x * c + v.z * s, v.y, -v.x * s + v.z * c);
+    }
+
+    vec3 rotateX(vec3 v, float a) {
+      float c = cos(a), s = sin(a);
+      return vec3(v.x, v.y * c - v.z * s, v.y * s + v.z * c);
+    }
+
+    void main() {
+      float phase = aMeta.x;
+      float baseSize = aMeta.y;
+      float colMix = aMeta.z;
+      float role = aMeta.w;
+
+      // 1. Differential orbital motion in Galaxy state
+      float rad = length(aGalaxy.xz);
+      float orbitSpeed = (role > 2.5) ? 0.018 : (0.14 / (0.45 + pow(rad, 0.78)));
+      vec3 gPos = rotateY(aGalaxy, uTime * orbitSpeed + phase * 0.35);
+      // Slight galaxy disk tilt
+      gPos = rotateX(gPos, 0.42);
+      gPos.y += sin(uTime * 0.7 + phase * 18.0) * 0.04;
+
+      // 2. Sculpted 3D Heart state + heartbeat + orbital ring
+      vec3 hPos = aHeart;
+      if (role > 1.5 && role < 2.5) {
+        // Equatorial stardust halo ring orbiting the heart
+        hPos = rotateY(hPos, uTime * 0.24);
+        hPos = rotateX(hPos, 0.28);
+        hPos.z += sin(uTime * 0.5 + phase * 6.2831) * 0.06;
+      } else if (role < 1.5) {
+        // Gentle heartbeat expansion radiating from heart center
+        float distFromCore = length(hPos);
+        float beatWave = uBeat * (0.055 + 0.025 * smoothstep(0.4, 2.2, distFromCore));
+        hPos *= (1.0 + beatWave);
+        // Subtle organic shimmer
+        hPos += normalize(hPos + vec3(0.0001)) * sin(uTime * 1.4 + phase * 31.4) * 0.016;
+      } else {
+        // Deep stars stay in outer cosmos
+        hPos = rotateY(aGalaxy, uTime * 0.015);
+      }
+
+      // 3. Staggered curl-swirl morph between Galaxy & Heart
+      float delay = phase * 0.42;
+      float m = smoothstep(delay, delay + 0.58, uMorph);
+      vec3 pos = mix(gPos, hPos, m);
+
+      // Swirl arc during transition
+      float mid = sin(m * 3.14159265);
+      if (mid > 0.001 && role < 2.5) {
+        float swirlAngle = mid * (2.6 + phase * 2.2);
+        pos = rotateY(pos, swirlAngle * 0.45);
+        pos.y += mid * sin(phase * 12.56 + uTime * 2.0) * 0.55;
+      }
+
+      // 4. Click/Pulse shockwave ripple
+      if (uPulseAge > 0.0 && uPulseAge < 2.2 && role < 2.5) {
+        float waveRadius = uPulseAge * 2.8;
+        float d = length(pos);
+        float ring = exp(-pow((d - waveRadius) * 2.6, 2.0)) * (1.0 - uPulseAge / 2.2);
+        pos += normalize(pos + vec3(0.0001)) * ring * 0.26;
+      } else {
+        // Keep wave variable out of unused branch
+      }
+
+      // 5. Interactive cursor gravitational ripple
+      if (uMouseActive > 0.01 && role < 2.5) {
+        vec3 diff = pos - uMouseWorld;
+        float md = length(diff);
+        float influence = exp(-md * md * 0.65) * uMouseActive;
+        vec3 tangent = normalize(cross(diff, vec3(0.0, 1.0, 0.0)) + vec3(0.001));
+        pos += (normalize(diff + vec3(0.001)) * 0.32 + tangent * 0.24) * influence;
+      }
+
+      vec4 viewPos = uView * vec4(pos, 1.0);
+      gl_Position = uProj * viewPos;
+
+      float dist = max(0.8, -viewPos.z);
+      float dof = smoothstep(0.35, 5.2, abs(dist - uFocusDist));
+
+      float twinkle = 0.72 + 0.28 * sin(uTime * (1.8 + phase * 2.5) + phase * 40.0);
+      float pulseBoost = 0.0;
+      if (uPulseAge > 0.0 && uPulseAge < 2.2 && role < 2.5) {
+        float waveR = uPulseAge * 2.8;
+        pulseBoost = exp(-pow((length(pos) - waveR) * 2.4, 2.0)) * (1.0 - uPulseAge / 2.2);
+      }
+
+      // Color gradient across particle roles + 3D Fresnel Rim Lighting
+      vec3 viewDir = normalize(uCamPos - pos);
+      float ndotv = abs(dot(normalize(aNormal), viewDir));
+      float rim = pow(1.0 - clamp(ndotv, 0.0, 1.0), 2.15) * smoothstep(0.25, 0.95, m);
+      float frontShade = mix(0.68, 1.12, ndotv);
+
+      vec3 col = mix(uC1, uC2, colMix);
+      if (role < 0.5) {
+        // Outer sculpted 3D heart shell: deep rose interior + luminous champagne-gold rim
+        col = mix(col * frontShade, mix(uC2, uC3, 0.72), rim * 0.88);
+      } else if (role > 0.5 && role < 1.5) {
+        // Inner warm heartbeat core
+        col = mix(col, uC3, 0.58 + uBeat * 0.28);
+      } else if (role > 1.5 && role < 2.5) {
+        // Orbital stardust ring
+        col = mix(uC2, uC3, 0.55 + 0.45 * colMix);
+      } else if (role > 2.5) {
+        // Distant stars
+        col = mix(vec3(0.75, 0.82, 1.0), uC3, colMix);
+      }
+
+      col = mix(col, uC3, clamp(uBeat * 0.30 + pulseBoost * 0.85, 0.0, 1.0));
+
+      // ~4.5% of particles become crisp 4-point starburst sparkles
+      float isHeroStar = step(0.955, fract(phase * 37.71 + colMix * 13.17));
+      float starTwinkle = isHeroStar * smoothstep(0.65, 1.0, twinkle);
+
+      float rimBoost = (role < 0.5) ? (0.82 + rim * 1.35) : 1.0;
+      float pointPx = baseSize * uPixelRatio * (22.0 / dist) * (1.0 + dof * 0.65 + pulseBoost * 0.4 + starTwinkle * 0.75);
+      gl_PointSize = clamp(pointPx, 1.0, 26.0);
+
+      vColor = col * (0.48 + 0.38 * twinkle + pulseBoost * 0.95) * rimBoost;
+      vSoftness = dof * 0.72 * (1.0 - isHeroStar * 0.6);
+      vStar = isHeroStar * (0.55 + 0.45 * twinkle);
+      float roleAlpha = (role > 2.5) ? 0.52 : ((role > 1.5) ? 0.32 : ((role > 0.5) ? 0.34 : 0.36));
+      vAlpha = roleAlpha * rimBoost * twinkle * (1.0 - dof * 0.40) * smoothstep(0.4, 1.2, dist);
+    }`;
+
+    const PARTICLE_FS = `#version 300 es
+    precision highp float;
+    in vec3 vColor;
+    in float vAlpha;
+    in float vSoftness;
+    in float vStar;
+    out vec4 fragColor;
+
+    void main() {
+      vec2 uv = gl_PointCoord * 2.0 - 1.0;
+      float d2 = dot(uv, uv);
+      if (d2 > 1.0) discard;
+
+      float r = sqrt(d2);
+      float core = exp(-d2 * mix(7.8, 2.0, vSoftness));
+      float halo = pow(max(0.0, 1.0 - r), 2.3) * mix(0.36, 0.62, vSoftness);
+
+      // 4-point diffraction spikes on bright hero stars
+      float spikeX = exp(-abs(uv.x) * 18.0) * exp(-abs(uv.y) * 3.8);
+      float spikeY = exp(-abs(uv.y) * 18.0) * exp(-abs(uv.x) * 3.8);
+      float starFlare = (spikeX + spikeY) * 0.75 * vStar * (1.0 - r);
+
+      float intensity = core + halo + starFlare;
+
+      fragColor = vec4(vColor * intensity, vAlpha * intensity);
+    }`;
+
+    const THRESHOLD_FS = `#version 300 es
+    precision highp float;
+    in vec2 vUv;
+    out vec4 fragColor;
+    uniform sampler2D uTex;
+    void main() {
+      vec3 c = texture(uTex, vUv).rgb;
+      float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
+      float w = smoothstep(0.32, 1.15, lum);
+      fragColor = vec4(c * w, 1.0);
+    }`;
+
+    const BLUR_FS = `#version 300 es
+    precision highp float;
+    in vec2 vUv;
+    out vec4 fragColor;
+    uniform sampler2D uTex;
+    uniform vec2 uDir;
+    void main() {
+      const float weights[5] = float[](0.227027, 0.1945946, 0.1216216, 0.054054, 0.016216);
+      vec3 res = texture(uTex, vUv).rgb * weights[0];
+      for (int i = 1; i < 5; i++) {
+        vec2 off = uDir * float(i);
+        res += texture(uTex, vUv + off).rgb * weights[i];
+        res += texture(uTex, vUv - off).rgb * weights[i];
+      }
+      fragColor = vec4(res, 1.0);
+    }`;
+
+    const COMPOSITE_FS = `#version 300 es
+    precision highp float;
+    in vec2 vUv;
+    out vec4 fragColor;
+    uniform sampler2D uScene;
+    uniform sampler2D uBloom1;
+    uniform sampler2D uBloom2;
+
+    vec3 aces(vec3 x) {
+      const float a = 2.51, b = 0.03, c = 2.43, d = 0.59, e = 0.14;
+      return clamp((x * (a * x + b)) / (x * (c * x + d) + e), 0.0, 1.0);
+    }
+
+    float ign(vec2 p) {
+      return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715))));
+    }
+
+    void main() {
+      vec3 scene = texture(uScene, vUv).rgb;
+      vec3 b1 = texture(uBloom1, vUv).rgb;
+      vec3 b2 = texture(uBloom2, vUv).rgb;
+      vec3 hdr = scene + b1 * 0.72 + b2 * 0.95;
+
+      // Subtle radial vignette
+      vec2 d = vUv - 0.5;
+      float vig = 1.0 - dot(d, d) * 0.55;
+      hdr *= vig;
+
+      // ACES Filmic Tone Mapping + Gamma + subtle dither to eliminate dark banding
+      vec3 col = aces(hdr * 1.12);
+      col = pow(col, vec3(1.0 / 2.2));
+      col += (ign(gl_FragCoord.xy) - 0.5) / 255.0;
+
+      fragColor = vec4(col, 1.0);
+    }`;
+
+    const progBg = createProgram(QUAD_VS, BG_FS);
+    const progParticles = createProgram(PARTICLE_VS, PARTICLE_FS);
+    const progThreshold = createProgram(QUAD_VS, THRESHOLD_FS);
+    const progBlur = createProgram(QUAD_VS, BLUR_FS);
+    const progComposite = createProgram(QUAD_VS, COMPOSITE_FS);
+
+    // ---------- Stardust Cursor / Touch Trail Shader ----------
+    const TRAIL_VS = `#version 300 es
+    precision highp float;
+    layout(location = 0) in vec3 aPos;
+    layout(location = 1) in vec3 aInfo; // x: life (0..1), y: size, z: seed
+    uniform mat4 uProj;
+    uniform mat4 uView;
+    uniform float uPixelRatio;
+    uniform vec3 uC2;
+    uniform vec3 uC3;
+    out float vLife;
+    out vec3 vCol;
+    void main() {
+      vec4 vp = uView * vec4(aPos, 1.0);
+      gl_Position = uProj * vp;
+      float dist = max(0.8, -vp.z);
+      vLife = clamp(aInfo.x, 0.0, 1.0);
+      gl_PointSize = clamp(aInfo.y * uPixelRatio * (28.0 / dist) * sin(vLife * 3.14159), 1.0, 26.0);
+      vCol = mix(uC2, uC3, 0.45 + 0.55 * aInfo.z);
+    }`;
+
+    const TRAIL_FS = `#version 300 es
+    precision highp float;
+    in float vLife;
+    in vec3 vCol;
+    out vec4 fragColor;
+    void main() {
+      if (vLife <= 0.001) discard;
+      vec2 uv = gl_PointCoord * 2.0 - 1.0;
+      float d2 = dot(uv, uv);
+      if (d2 > 1.0) discard;
+      float r = sqrt(d2);
+      float glow = exp(-d2 * 6.0) + (exp(-abs(uv.x) * 14.0) * exp(-abs(uv.y) * 3.5) + exp(-abs(uv.y) * 14.0) * exp(-abs(uv.x) * 3.5)) * 0.45 * (1.0 - r);
+      float a = vLife * vLife * 0.72 * glow;
+      fragColor = vec4(vCol * glow * 1.15, a);
+    }`;
+
+    const progTrail = createProgram(TRAIL_VS, TRAIL_FS);
+    const TRAIL_MAX = 220;
+    const trailPos = new Float32Array(TRAIL_MAX * 3);
+    const trailVel = new Float32Array(TRAIL_MAX * 3);
+    const trailInfo = new Float32Array(TRAIL_MAX * 3);
+    let trailHead = 0;
+
+    const trailVao = gl.createVertexArray();
+    gl.bindVertexArray(trailVao);
+    const trailPosBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, trailPosBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, trailPos.byteLength, gl.DYNAMIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+
+    const trailInfoBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, trailInfoBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, trailInfo.byteLength, gl.DYNAMIC_DRAW);
+    gl.enableVertexAttribArray(1);
+    gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0);
+    gl.bindVertexArray(null);
+
+    function spawnTrail(wx, wy, wz, count) {
+      for (let k = 0; k < count; k++) {
+        const idx = trailHead;
+        trailHead = (trailHead + 1) % TRAIL_MAX;
+        trailPos[idx * 3] = wx + (Math.random() - 0.5) * 0.14;
+        trailPos[idx * 3 + 1] = wy + (Math.random() - 0.5) * 0.14;
+        trailPos[idx * 3 + 2] = wz + (Math.random() - 0.5) * 0.14;
+        trailVel[idx * 3] = (Math.random() - 0.5) * 0.45;
+        trailVel[idx * 3 + 1] = 0.12 + Math.random() * 0.35;
+        trailVel[idx * 3 + 2] = (Math.random() - 0.5) * 0.45;
+        trailInfo[idx * 3] = 1.0;
+        trailInfo[idx * 3 + 1] = 0.8 + Math.random() * 1.1;
+        trailInfo[idx * 3 + 2] = Math.random();
+      }
+    }
+
+    // ---------- Geometry Generation (22,000 Particles) ----------
+    const COUNT = 22000;
+    const galaxyData = new Float32Array(COUNT * 3);
+    const heartData = new Float32Array(COUNT * 3);
+    const metaData = new Float32Array(COUNT * 4);
+    const normalData = new Float32Array(COUNT * 3);
+
+    // Deterministic fast PRNG for clean distribution
+    let seed = 133791;
+    function rand() {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    }
+    function randGauss() {
+      const u1 = Math.max(1e-6, rand());
+      const u2 = rand();
+      return Math.sqrt(-2.0 * Math.log(u1)) * Math.cos(2.0 * Math.PI * u2);
+    }
+
+    // 3D implicit heart surface: (x^2 + 9/4 z^2 + y^2 - 1)^3 - x^2 y^3 - 9/80 z^2 y^3 = 0
+    function heartImplicit(x, y, z) {
+      const a = x * x + 2.25 * z * z + y * y - 1.0;
+      const y3 = y * y * y;
+      return a * a * a - (x * x + 0.1125 * z * z) * y3;
+    }
+
+    function sampleHeartPoint(isCore) {
+      // Uniform direction on sphere
+      const u = rand() * 2.0 - 1.0;
+      const phi = rand() * Math.PI * 2.0;
+      const s = Math.sqrt(1.0 - u * u);
+      const dx = s * Math.cos(phi);
+      const dy = u;
+      const dz = s * Math.sin(phi);
+
+      // Ray-bisect from origin to exact surface
+      let lo = 0.0, hi = 1.55;
+      for (let k = 0; k < 14; k++) {
+        const mid = 0.5 * (lo + hi);
+        if (heartImplicit(dx * mid, dy * mid, dz * mid) <= 0.0) {
+          lo = mid;
+        } else {
+          hi = mid;
+        }
+      }
+      const rSurf = 0.5 * (lo + hi);
+      const rScale = isCore
+        ? rSurf * (0.18 + 0.70 * Math.pow(rand(), 0.72))
+        : rSurf * (0.92 + 0.10 * rand());
+
+      const scale = 1.66;
+      const sx = dx * rSurf, sy = dy * rSurf, sz = dz * rSurf;
+      const a = sx * sx + 2.25 * sz * sz + sy * sy - 1.0;
+      const a2 = a * a;
+      const sy2 = sy * sy;
+      const sy3 = sy2 * sy;
+      let gx = 6.0 * sx * a2 - 2.0 * sx * sy3;
+      let gy = 6.0 * sy * a2 - 3.0 * sy2 * (sx * sx + 0.1125 * sz * sz);
+      let gz = 13.5 * sz * a2 - 0.225 * sz * sy3;
+      const nLen = Math.hypot(gx, gy, gz);
+      if (nLen > 1e-5) { gx /= nLen; gy /= nLen; gz /= nLen; }
+      else { gx = dx; gy = dy; gz = dz; }
+
+      return [
+        dx * rScale * scale,
+        (dy * rScale + 0.05) * scale,
+        dz * rScale * scale,
+        gx, gy, gz
+      ];
+    }
+
+    for (let i = 0; i < COUNT; i++) {
+      const pRatio = i / COUNT;
+      let role = 0; // 0 = shell, 1 = inner core, 2 = orbital halo ring, 3 = deep stars
+      if (pRatio > 0.93) role = 3;
+      else if (pRatio > 0.83) role = 2;
+      else if (pRatio > 0.67) role = 1;
+
+      // Galaxy position (3 logarithmic spiral arms + central bulge)
+      let gx, gy, gz;
+      if (role === 3) {
+        // Distant deep-space stars on large sphere
+        const th = rand() * Math.PI * 2.0;
+        const cs = rand() * 2.0 - 1.0;
+        const sn = Math.sqrt(1.0 - cs * cs);
+        const R = 7.5 + rand() * 9.0;
+        gx = R * sn * Math.cos(th);
+        gy = R * cs;
+        gz = R * sn * Math.sin(th);
+      } else {
+        const arm = i % 3;
+        const r = Math.pow(rand(), 0.78) * 3.9;
+        const spin = r * 1.55;
+        const armAngle = (arm * Math.PI * 2.0) / 3.0;
+        const scatter = randGauss() * (0.22 + r * 0.09);
+        const angle = armAngle + spin + scatter;
+        gx = Math.cos(angle) * r;
+        gz = Math.sin(angle) * r;
+        gy = randGauss() * (0.36 * Math.exp(-r * 0.48) + 0.06);
+      }
+
+      galaxyData[i * 3] = gx;
+      galaxyData[i * 3 + 1] = gy;
+      galaxyData[i * 3 + 2] = gz;
+
+      // Heart position & outward 3D surface normal
+      let hx, hy, hz, nx = 0, ny = 1, nz = 0;
+      if (role === 2) {
+        const ang = rand() * Math.PI * 2.0;
+        const rad = 2.15 + randGauss() * 0.20;
+        hx = Math.cos(ang) * rad;
+        hz = Math.sin(ang) * rad;
+        hy = randGauss() * 0.06;
+        nx = Math.cos(ang); ny = 0.2; nz = Math.sin(ang);
+      } else if (role === 3) {
+        hx = gx; hy = gy; hz = gz;
+        const rl = Math.hypot(gx, gy, gz) || 1;
+        nx = gx / rl; ny = gy / rl; nz = gz / rl;
+      } else {
+        [hx, hy, hz, nx, ny, nz] = sampleHeartPoint(role === 1);
+      }
+
+      heartData[i * 3] = hx;
+      heartData[i * 3 + 1] = hy;
+      heartData[i * 3 + 2] = hz;
+      normalData[i * 3] = nx;
+      normalData[i * 3 + 1] = ny;
+      normalData[i * 3 + 2] = nz;
+
+      // Meta attributes
+      const phase = rand();
+      const size = role === 3
+        ? 0.55 + rand() * 0.9
+        : (role === 2 ? 0.6 + rand() * 0.8 : 0.65 + Math.pow(rand(), 2.2) * 1.75);
+      const colMix = rand();
+
+      metaData[i * 4] = phase;
+      metaData[i * 4 + 1] = size;
+      metaData[i * 4 + 2] = colMix;
+      metaData[i * 4 + 3] = role;
+    }
+
+    const vao = gl.createVertexArray();
+    gl.bindVertexArray(vao);
+
+    function makeAttrib(loc, data, comps) {
+      const buf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc, comps, gl.FLOAT, false, 0, 0);
+    }
+
+    makeAttrib(0, galaxyData, 3);
+    makeAttrib(1, heartData, 3);
+    makeAttrib(2, metaData, 4);
+    makeAttrib(3, normalData, 3);
+    gl.bindVertexArray(null);
+
+    const emptyVao = gl.createVertexArray();
+
+    // ---------- Offscreen FBOs for Multi-Pass Bloom ----------
+    function createFBO(w, h) {
+      const tex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      const internalFmt = canFloatFBO ? gl.RGBA16F : gl.RGBA8;
+      const type = canFloatFBO ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE;
+      gl.texImage2D(gl.TEXTURE_2D, 0, internalFmt, w, h, 0, gl.RGBA, type, null);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+      const fbo = gl.createFramebuffer();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+      return { fbo, tex, w, h };
+    }
+
+    let sceneFBO, bloom1A, bloom1B, bloom2A, bloom2B;
+    let vpW = 1, vpH = 1, dpr = 1;
+
+    function rebuildFBOs() {
+      [sceneFBO, bloom1A, bloom1B, bloom2A, bloom2B].forEach(f => {
+        if (!f) return;
+        gl.deleteFramebuffer(f.fbo);
+        gl.deleteTexture(f.tex);
+      });
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      vpW = Math.max(2, Math.floor(window.innerWidth * dpr));
+      vpH = Math.max(2, Math.floor(window.innerHeight * dpr));
+      canvas.width = vpW;
+      canvas.height = vpH;
+
+      const w2 = Math.max(2, Math.floor(vpW / 2));
+      const h2 = Math.max(2, Math.floor(vpH / 2));
+      const w4 = Math.max(2, Math.floor(vpW / 4));
+      const h4 = Math.max(2, Math.floor(vpH / 4));
+
+      sceneFBO = createFBO(vpW, vpH);
+      bloom1A = createFBO(w2, h2);
+      bloom1B = createFBO(w2, h2);
+      bloom2A = createFBO(w4, h4);
+      bloom2B = createFBO(w4, h4);
+    }
+    rebuildFBOs();
+    window.addEventListener('resize', rebuildFBOs);
+
+    // ---------- Minimal 4x4 Matrix Math ----------
+    function perspective(fovRad, aspect, near, far) {
+      const f = 1.0 / Math.tan(fovRad * 0.5);
+      const nf = 1.0 / (near - far);
+      return new Float32Array([
+        f / aspect, 0, 0, 0,
+        0, f, 0, 0,
+        0, 0, (far + near) * nf, -1,
+        0, 0, 2 * far * near * nf, 0
+      ]);
+    }
+
+    function lookAt(eye, target, up) {
+      let zx = eye[0] - target[0], zy = eye[1] - target[1], zz = eye[2] - target[2];
+      let len = Math.hypot(zx, zy, zz) || 1;
+      zx /= len; zy /= len; zz /= len;
+
+      let xx = up[1] * zz - up[2] * zy;
+      let xy = up[2] * zx - up[0] * zz;
+      let xz = up[0] * zy - up[1] * zx;
+      len = Math.hypot(xx, xy, xz) || 1;
+      xx /= len; xy /= len; xz /= len;
+
+      const yx = zy * xz - zz * xy;
+      const yy = zz * xx - zx * xz;
+      const yz = zx * xy - zy * xx;
+
+      return new Float32Array([
+        xx, yx, zx, 0,
+        xy, yy, zy, 0,
+        xz, yz, zz, 0,
+        -(xx * eye[0] + xy * eye[1] + xz * eye[2]),
+        -(yx * eye[0] + yy * eye[1] + yz * eye[2]),
+        -(zx * eye[0] + zy * eye[1] + zz * eye[2]),
+        1
+      ]);
+    }
+
+    // ---------- Procedural Cosmic Web Audio ----------
+    const btnAudio = document.getElementById('btnAudio');
+    const audioIconOn = document.getElementById('audioIconOn');
+    const audioIconOff = document.getElementById('audioIconOff');
+    const audio = {
+      ctx: null,
+      master: null,
+      muted: true,
+      started: false,
+      timer: null
+    };
+
+    const AMBIENT_SCALE = [392.0, 440.0, 523.25, 587.33, 659.25, 783.99, 880.0];
+
+    function updateAudioUI() {
+      const on = audio.started && !audio.muted;
+      audioIconOn.style.display = on ? 'block' : 'none';
+      audioIconOff.style.display = on ? 'none' : 'block';
+      btnAudio.classList.toggle('active', on);
+    }
+
+    function playSoftBell(freq, delay = 0, peak = 0.022, attack = 0.9, decay = 3.6) {
+      if (!audio.ctx || !audio.master || audio.muted) return;
+      const t0 = audio.ctx.currentTime + delay;
+
+      const osc = audio.ctx.createOscillator();
+      const overtone = audio.ctx.createOscillator();
+      const g = audio.ctx.createGain();
+      const gOver = audio.ctx.createGain();
+
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, t0);
+      overtone.type = 'sine';
+      overtone.frequency.setValueAtTime(freq * 2.0, t0);
+
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(peak, t0 + attack);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + attack + decay);
+
+      gOver.gain.setValueAtTime(0.14, t0);
+
+      osc.connect(g);
+      overtone.connect(gOver);
+      gOver.connect(g);
+      g.connect(audio.master);
+
+      const stopAt = t0 + attack + decay + 0.1;
+      osc.start(t0);
+      overtone.start(t0);
+      osc.stop(stopAt);
+      overtone.stop(stopAt);
+    }
+
+    function scheduleAmbientNote() {
+      if (!audio.ctx || audio.muted || document.hidden) return;
+      const f1 = AMBIENT_SCALE[Math.floor(Math.random() * AMBIENT_SCALE.length)];
+      playSoftBell(f1, 0, 0.018, 1.1, 3.8);
+      if (Math.random() < 0.45) {
+        const f2 = AMBIENT_SCALE[Math.floor(Math.random() * AMBIENT_SCALE.length)];
+        playSoftBell(f2, 0.7, 0.012, 1.2, 3.6);
+      }
+    }
+
+    function ensureAudio() {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return false;
+      if (!audio.ctx) {
+        audio.ctx = new AC();
+        audio.master = audio.ctx.createGain();
+        audio.master.gain.value = 0.0;
+        audio.master.connect(audio.ctx.destination);
+      }
+      if (audio.ctx.state === 'suspended') {
+        audio.ctx.resume().catch(() => {});
+      }
+      if (!audio.timer) {
+        audio.timer = setInterval(scheduleAmbientNote, 3000);
+      }
+      return true;
+    }
+
+    function setAudioEnabled(on) {
+      if (on && !ensureAudio()) return;
+      audio.started = audio.started || on;
+      audio.muted = !on;
+      if (audio.ctx && audio.master) {
+        const now = audio.ctx.currentTime;
+        audio.master.gain.cancelScheduledValues(now);
+        audio.master.gain.setValueAtTime(audio.master.gain.value, now);
+        audio.master.gain.linearRampToValueAtTime(on ? 1.0 : 0.0, now + 0.35);
+      }
+      updateAudioUI();
+      if (on) scheduleAmbientNote();
+    }
+
+    function playAlignChime() {
+      if (!audio.ctx || audio.muted) return;
+      const notes = [523.25, 659.25, 783.99, 987.77, 1174.66];
+      notes.forEach((freq, idx) => {
+        playSoftBell(freq, idx * 0.14, 0.028, 0.06, 2.4);
+      });
+    }
+
+    function playPulseTone() {
+      if (!audio.ctx || audio.muted) return;
+      playSoftBell(523.25, 0.0, 0.024, 0.04, 1.8);
+      playSoftBell(783.99, 0.14, 0.018, 0.05, 1.9);
+    }
+
+    btnAudio.addEventListener('click', () => {
+      setAudioEnabled(audio.muted || !audio.started);
+    });
+
+    // ---------- Mobile Gyroscope Parallax ----------
+    let gyroYaw = 0, gyroPitch = 0, gyroBound = false;
+    function bindGyro() {
+      if (gyroBound) return;
+      gyroBound = true;
+      window.addEventListener('deviceorientation', (e) => {
+        if (e.gamma === null || e.beta === null) return;
+        const gx = Math.max(-35, Math.min(35, e.gamma)) / 35;
+        const gy = Math.max(-35, Math.min(35, e.beta - 42)) / 35;
+        gyroYaw += (gx * 0.42 - gyroYaw) * 0.12;
+        gyroPitch += (gy * 0.28 - gyroPitch) * 0.12;
+      }, { passive: true });
+    }
+    if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission !== 'function') {
+      bindGyro();
+    }
+    function requestGyroPermission() {
+      if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function' && !gyroBound) {
+        DeviceOrientationEvent.requestPermission()
+          .then(res => { if (res === 'granted') bindGyro(); })
+          .catch(() => {});
+      }
+    }
+
+    // ---------- Interactive Camera & State ----------
+    const state = {
+      targetMode: 0,       // Starts in mysterious Cosmos; tap/click aligns into 3D Heart
+      morph: 0.0,
+      autoConverged: true,
+      yaw: 0.15,
+      pitch: 0.24,
+      targetYaw: 0.15,
+      targetPitch: 0.24,
+      dist: 8.0,
+      targetDist: 7.6,
+      dragging: false,
+      dragMoved: false,
+      lastX: 0,
+      lastY: 0,
+      mouseX: 0,
+      mouseY: 0,
+      mouseActive: 0,
+      pulseAge: 99.0,
+      heartTime: 0.0,
+      whisperShown: false,
+      startTime: performance.now()
+    };
+
+    const messageWrap = document.getElementById('messageWrap');
+    const galaxyInvite = document.getElementById('galaxyInvite');
+    const btnGalaxy = document.getElementById('btnGalaxy');
+    const btnHeart = document.getElementById('btnHeart');
+
+    function idealDist(mode) {
+      const aspect = window.innerWidth / Math.max(1, window.innerHeight);
+      const narrowBoost = aspect < 1.2 ? (1.2 - aspect) * 3.0 : 0.0;
+      return (mode === 1 ? 6.8 : 7.6) + narrowBoost;
+    }
+
+    function revealWhisper() {
+      if (!state.whisperShown && msgWhisperEl.textContent.trim().length > 0) {
+        state.whisperShown = true;
+        msgWhisperEl.classList.add('visible');
+      }
+    }
+
+    function setMode(mode) {
+      state.targetMode = mode;
+      state.autoConverged = true;
+      btnGalaxy.classList.toggle('active', mode === 0);
+      btnHeart.classList.toggle('active', mode === 1);
+      state.targetDist = idealDist(mode);
+      if (mode === 0) {
+        messageWrap.classList.remove('visible');
+        msgWhisperEl.classList.remove('visible');
+        state.whisperShown = false;
+        state.heartTime = 0.0;
+        galaxyInvite.classList.remove('hide');
+      } else {
+        galaxyInvite.classList.add('hide');
+        state.pulseAge = 0.0;
+        state.heartTime = 0.0;
+        state.targetYaw = 0.0;
+        state.targetPitch = 0.14;
+        if (!audio.started) setAudioEnabled(true);
+        playAlignChime();
+      }
+    }
+
+    btnGalaxy.addEventListener('click', () => setMode(0));
+    btnHeart.addEventListener('click', () => {
+      requestGyroPermission();
+      setMode(1);
+    });
+    document.getElementById('btnPulse').addEventListener('click', () => {
+      state.pulseAge = 0.0;
+      if (state.targetMode === 1 && state.morph > 0.75) revealWhisper();
+      playPulseTone();
+    });
+
+    // Pointer / Touch Controls
+    canvas.addEventListener('pointerdown', (e) => {
+      state.dragging = true;
+      state.dragMoved = false;
+      state.lastX = e.clientX;
+      state.lastY = e.clientY;
+      canvas.setPointerCapture(e.pointerId);
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      const nx = (e.clientX / window.innerWidth) * 2 - 1;
+      const ny = -(e.clientY / window.innerHeight) * 2 + 1;
+      state.mouseX = nx;
+      state.mouseY = ny;
+      state.mouseActive = 1.0;
+
+      // Spawn 3D stardust trail along pointer direction
+      const rx = Math.cos(state.yaw);
+      const rz = -Math.sin(state.yaw);
+      spawnTrail(rx * nx * 2.9, ny * 2.2 - 0.18, rz * nx * 2.9, 2);
+
+      if (state.dragging) {
+        const dx = e.clientX - state.lastX;
+        const dy = e.clientY - state.lastY;
+        if (Math.hypot(dx, dy) > 3) state.dragMoved = true;
+        state.targetYaw -= dx * 0.006;
+        state.targetPitch = Math.max(-1.15, Math.min(1.15, state.targetPitch + dy * 0.006));
+        state.lastX = e.clientX;
+        state.lastY = e.clientY;
+      }
+    });
+
+    canvas.addEventListener('pointerup', (e) => {
+      if (state.dragging && !state.dragMoved) {
+        requestGyroPermission();
+        if (state.targetMode === 0) {
+          setMode(1);
+        } else {
+          state.pulseAge = 0.0;
+          if (state.morph > 0.75) revealWhisper();
+          playPulseTone();
+        }
+      }
+      state.dragging = false;
+      try { canvas.releasePointerCapture(e.pointerId); } catch {}
+    });
+
+    canvas.addEventListener('pointerleave', () => {
+      state.mouseActive = 0.0;
+    });
+
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      state.targetDist = Math.max(3.6, Math.min(11.5, state.targetDist + e.deltaY * 0.004));
+    }, { passive: false });
+
+    // ---------- Customize Drawer & Theme ----------
+    const drawer = document.getElementById('drawer');
+    const overlay = document.getElementById('overlay');
+    const btnShowUI = document.getElementById('btnShowUI');
+
+    document.getElementById('btnEdit').addEventListener('click', () => {
+      drawer.classList.toggle('open');
+    });
+    document.getElementById('btnCloseDrawer').addEventListener('click', () => {
+      drawer.classList.remove('open');
+    });
+
+    function toggleCinemaUI(hide) {
+      overlay.classList.toggle('hidden-ui', hide);
+      btnShowUI.classList.toggle('show', hide);
+      if (hide) drawer.classList.remove('open');
+    }
+
+    document.getElementById('btnHide').addEventListener('click', () => toggleCinemaUI(true));
+    btnShowUI.addEventListener('click', () => toggleCinemaUI(false));
+
+    // ---------- Fullscreen ----------
+    const btnFullscreen = document.getElementById('btnFullscreen');
+    const fsIconEnter = document.getElementById('fsIconEnter');
+    const fsIconExit = document.getElementById('fsIconExit');
+
+    function getFullscreenElement() {
+      return document.fullscreenElement || document.webkitFullscreenElement || null;
+    }
+
+    function updateFullscreenUI() {
+      const isFs = !!getFullscreenElement();
+      fsIconEnter.style.display = isFs ? 'none' : 'block';
+      fsIconExit.style.display = isFs ? 'block' : 'none';
+      btnFullscreen.classList.toggle('active', isFs);
+      btnFullscreen.title = isFs ? 'Exit Fullscreen (F)' : 'Enter Fullscreen (F)';
+    }
+
+    async function toggleFullscreen() {
+      const el = document.documentElement;
+      try {
+        if (!getFullscreenElement()) {
+          if (el.requestFullscreen) await el.requestFullscreen();
+          else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+        } else {
+          if (document.exitFullscreen) await document.exitFullscreen();
+          else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+        }
+      } catch (err) {
+        console.warn('Fullscreen request blocked or unsupported:', err);
+      }
+    }
+
+    if (!(document.fullscreenEnabled || document.webkitFullscreenEnabled)) {
+      btnFullscreen.style.display = 'none';
+    } else {
+      btnFullscreen.addEventListener('click', toggleFullscreen);
+      document.addEventListener('fullscreenchange', () => {
+        updateFullscreenUI();
+        setTimeout(rebuildFBOs, 60);
+      });
+      document.addEventListener('webkitfullscreenchange', () => {
+        updateFullscreenUI();
+        setTimeout(rebuildFBOs, 60);
+      });
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (document.activeElement.tagName === 'INPUT') return;
+      const key = e.key.toLowerCase();
+      if (key === 'h') {
+        toggleCinemaUI(!overlay.classList.contains('hidden-ui'));
+      } else if (key === 'f') {
+        toggleFullscreen();
+      } else if (key === 'm') {
+        setAudioEnabled(audio.muted || !audio.started);
+      }
+    });
+
+    inputMsg.addEventListener('input', () => {
+      msgTitleEl.textContent = inputMsg.value || ' ';
+      updateTextClasses();
+    });
+    inputSub.addEventListener('input', () => {
+      msgSubEl.textContent = inputSub.value || ' ';
+      updateTextClasses();
+    });
+    inputWhisper.addEventListener('input', () => {
+      msgWhisperEl.textContent = inputWhisper.value || '';
+      updateTextClasses();
+    });
+
+    document.querySelectorAll('.preset-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        inputMsg.value = chip.dataset.m;
+        inputSub.value = chip.dataset.s;
+        inputWhisper.value = chip.dataset.w || '';
+        msgTitleEl.textContent = chip.dataset.m;
+        msgSubEl.textContent = chip.dataset.s;
+        msgWhisperEl.textContent = chip.dataset.w || '';
+        updateTextClasses();
+        setMode(1);
+        revealWhisper();
+      });
+    });
+
+    function applyTheme(name) {
+      if (!PALETTES[name]) return;
+      currentTheme = name;
+      const p = PALETTES[name];
+      document.documentElement.style.setProperty('--accent', p.accent);
+      document.documentElement.style.setProperty('--accent-glow', p.glow);
+      document.querySelectorAll('.theme-chip').forEach(el => {
+        el.classList.toggle('active', el.dataset.theme === name);
+      });
+    }
+
+    document.querySelectorAll('.theme-chip').forEach(chip => {
+      chip.addEventListener('click', () => applyTheme(chip.dataset.theme));
+    });
+
+    document.getElementById('btnCopyLink').addEventListener('click', async (e) => {
+      const q = new URLSearchParams({
+        m: inputMsg.value,
+        s: inputSub.value,
+        w: inputWhisper.value,
+        t: currentTheme,
+        gift: '1'
+      });
+      location.hash = q.toString();
+      try {
+        await navigator.clipboard.writeText(location.href);
+        const btn = e.currentTarget;
+        const old = btn.textContent;
+        btn.textContent = 'Copied!';
+        setTimeout(() => { btn.textContent = old; }, 1600);
+      } catch {}
+    });
+
+    document.getElementById('btnExportHtml').addEventListener('click', () => {
+      const m = inputMsg.value.replace(/</g, '&lt;').replace(/"/g, '&quot;');
+      const s = inputSub.value.replace(/</g, '&lt;').replace(/"/g, '&quot;');
+      const w = inputWhisper.value.replace(/</g, '&lt;').replace(/"/g, '&quot;');
+      let html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      html = html.replace(/(<div class="message-title[^"]*" id="msgTitle"[^>]*>)[\s\S]*?(<\/div>)/, `$1${m}$2`);
+      html = html.replace(/(<div class="message-sub[^"]*" id="msgSub"[^>]*>)[\s\S]*?(<\/div>)/, `$1${s}$2`);
+      html = html.replace(/(<div class="secret-whisper[^"]*" id="msgWhisper"[^>]*>)[\s\S]*?(<\/div>)/, `$1${w}$2`);
+      html = html.replace(/(id="inputMsg"[^>]*value=")[^"]*"/, `$1${m}"`);
+      html = html.replace(/(id="inputSub"[^>]*value=")[^"]*"/, `$1${s}"`);
+      html = html.replace(/(id="inputWhisper"[^>]*value=")[^"]*"/, `$1${w}"`);
+      html = html.replace(/let currentTheme = '[^']+';/, `let currentTheme = '${currentTheme}';`);
+      html = html.replace(/id="btnEdit"/, 'id="btnEdit" style="display:none;"');
+      html = html.replace(/class="drawer open"/, 'class="drawer"');
+      html = html.replace(/class="galaxy-invite hide"/, 'class="galaxy-invite"');
+      html = html.replace(/class="message-wrap visible"/, 'class="message-wrap"');
+      html = html.replace(/class="secret-whisper([^"]*?) visible"/g, 'class="secret-whisper$1"');
+      html = html.replace(/class="pill-btn" data-mode="0" id="btnGalaxy"/, 'class="pill-btn active" data-mode="0" id="btnGalaxy"');
+      html = html.replace(/class="pill-btn active" data-mode="1" id="btnHeart"/, 'class="pill-btn" data-mode="1" id="btnHeart"');
+      html = html.replace(/class="pill-btn icon-btn active" id="btnFullscreen"/, 'class="pill-btn icon-btn" id="btnFullscreen"');
+      html = html.replace(/class="pill-btn icon-btn active" id="btnAudio"/, 'class="pill-btn icon-btn" id="btnAudio"');
+      html = html.replace(/id="audioIconOn"([^>]*?)style="display:\s*block;?"/, 'id="audioIconOn"$1style="display:none;"');
+      html = html.replace(/id="audioIconOff"([^>]*?)style="display:\s*none;?"/, 'id="audioIconOff"$1style="display:block;"');
+      const blob = new Blob([html], { type: 'text/html' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'for-you.html';
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+
+    loadHashParams();
+    state.targetDist = idealDist(0);
+    state.dist = state.targetDist + 0.5;
+
+    // ---------- Heartbeat Curve ----------
+    function heartbeat(t) {
+      const p = t % 1.05;
+      return Math.exp(-Math.pow((p - 0.12) * 11.0, 2)) +
+             0.62 * Math.exp(-Math.pow((p - 0.34) * 11.5, 2));
+    }
+
+    // ---------- Render Loop ----------
+    let lastFrame = performance.now();
+
+    function drawQuad(prog) {
+      gl.useProgram(prog);
+      gl.bindVertexArray(emptyVao);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+
+    function render(now) {
+      const dt = Math.min(0.05, (now - lastFrame) / 1000);
+      lastFrame = now;
+      const t = (now - state.startTime) / 1000;
+
+      // Auto-converge from Galaxy -> 3D Heart after 2.2s on first load
+      if (!state.autoConverged) {
+        if (t < 2.1) {
+          state.morph = 0.0;
+        } else {
+          state.autoConverged = true;
+          state.targetMode = 1;
+        }
+      }
+
+      // Smooth morph & camera damping
+      const morphSpeed = state.targetMode === 1 ? 0.55 : 0.72;
+      state.morph += (state.targetMode - state.morph) * Math.min(1, dt * morphSpeed * 2.4);
+
+      if (!state.dragging) {
+        if (state.morph > 0.5) {
+          // Gentle 3D parallax sway + mobile gyroscope tilt
+          state.yaw += (state.targetYaw + Math.sin(t * 0.42) * 0.34 + gyroYaw - state.yaw) * Math.min(1, dt * 4.5);
+          state.pitch += (state.targetPitch + Math.cos(t * 0.31) * 0.06 + gyroPitch - state.pitch) * Math.min(1, dt * 4.5);
+        } else {
+          state.targetYaw += dt * 0.07;
+          state.yaw += (state.targetYaw + gyroYaw - state.yaw) * Math.min(1, dt * 6.5);
+          state.pitch += (state.targetPitch + gyroPitch - state.pitch) * Math.min(1, dt * 6.5);
+        }
+      } else {
+        state.yaw += (state.targetYaw - state.yaw) * Math.min(1, dt * 9.0);
+        state.pitch += (state.targetPitch - state.pitch) * Math.min(1, dt * 9.0);
+      }
+      state.dist += (state.targetDist - state.dist) * Math.min(1, dt * 6.0);
+      state.pulseAge += dt;
+
+      if (state.morph > 0.82 && state.targetMode === 1) {
+        messageWrap.classList.add('visible');
+        state.heartTime += dt;
+        if (state.heartTime > 4.6) revealWhisper();
+      }
+
+      // Camera vectors
+      const cp = Math.cos(state.pitch);
+      const eye = [
+        Math.sin(state.yaw) * cp * state.dist,
+        Math.sin(state.pitch) * state.dist,
+        Math.cos(state.yaw) * cp * state.dist
+      ];
+      const target = [0, -0.20, 0];
+      const proj = perspective(Math.PI / 4, vpW / vpH, 0.1, 60.0);
+      const view = lookAt(eye, target, [0, 1, 0]);
+
+      // Map cursor NDC to approximate 3D interaction point on plane facing camera
+      const rightX = Math.cos(state.yaw);
+      const rightZ = -Math.sin(state.yaw);
+      const mouseWorld = [
+        rightX * state.mouseX * 3.1,
+        state.mouseY * 2.4,
+        rightZ * state.mouseX * 3.1
+      ];
+
+      const pal = PALETTES[currentTheme];
+      const beat = state.morph > 0.55 ? heartbeat(t * 0.92) * smoothstepJS(0.55, 0.98, state.morph) : 0.0;
+
+      // 1. Render Background Nebula + Particles into sceneFBO
+      gl.bindFramebuffer(gl.FRAMEBUFFER, sceneFBO.fbo);
+      gl.viewport(0, 0, sceneFBO.w, sceneFBO.h);
+      gl.disable(gl.BLEND);
+
+      gl.useProgram(progBg);
+      gl.uniform1f(gl.getUniformLocation(progBg, 'uTime'), t);
+      gl.uniform2f(gl.getUniformLocation(progBg, 'uResolution'), sceneFBO.w, sceneFBO.h);
+      gl.uniform2f(gl.getUniformLocation(progBg, 'uCamAngle'), state.yaw, state.pitch);
+      gl.uniform3fv(gl.getUniformLocation(progBg, 'uNebA'), pal.nebA);
+      gl.uniform3fv(gl.getUniformLocation(progBg, 'uNebB'), pal.nebB);
+      gl.uniform3fv(gl.getUniformLocation(progBg, 'uC2'), pal.c2);
+      gl.uniform3fv(gl.getUniformLocation(progBg, 'uC3'), pal.c3);
+      drawQuad(progBg);
+
+      // Additive particles on top
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+
+      gl.useProgram(progParticles);
+      gl.bindVertexArray(vao);
+      gl.uniformMatrix4fv(gl.getUniformLocation(progParticles, 'uProj'), false, proj);
+      gl.uniformMatrix4fv(gl.getUniformLocation(progParticles, 'uView'), false, view);
+      gl.uniform3fv(gl.getUniformLocation(progParticles, 'uCamPos'), eye);
+      gl.uniform1f(gl.getUniformLocation(progParticles, 'uTime'), t);
+      gl.uniform1f(gl.getUniformLocation(progParticles, 'uMorph'), state.morph);
+      gl.uniform1f(gl.getUniformLocation(progParticles, 'uBeat'), beat);
+      gl.uniform1f(gl.getUniformLocation(progParticles, 'uPulseAge'), state.pulseAge);
+      gl.uniform3fv(gl.getUniformLocation(progParticles, 'uMouseWorld'), mouseWorld);
+      gl.uniform1f(gl.getUniformLocation(progParticles, 'uMouseActive'), state.mouseActive);
+      gl.uniform1f(gl.getUniformLocation(progParticles, 'uPixelRatio'), dpr);
+      gl.uniform1f(gl.getUniformLocation(progParticles, 'uFocusDist'), state.dist);
+      gl.uniform3fv(gl.getUniformLocation(progParticles, 'uC1'), pal.c1);
+      gl.uniform3fv(gl.getUniformLocation(progParticles, 'uC2'), pal.c2);
+      gl.uniform3fv(gl.getUniformLocation(progParticles, 'uC3'), pal.c3);
+      gl.drawArrays(gl.POINTS, 0, COUNT);
+
+      // Update & draw additive stardust cursor trail
+      for (let i = 0; i < TRAIL_MAX; i++) {
+        const life = trailInfo[i * 3];
+        if (life > 0.0) {
+          trailPos[i * 3] += trailVel[i * 3] * dt;
+          trailPos[i * 3 + 1] += trailVel[i * 3 + 1] * dt;
+          trailPos[i * 3 + 2] += trailVel[i * 3 + 2] * dt;
+          trailInfo[i * 3] = Math.max(0.0, life - dt * 0.95);
+        }
+      }
+      gl.useProgram(progTrail);
+      gl.bindVertexArray(trailVao);
+      gl.bindBuffer(gl.ARRAY_BUFFER, trailPosBuf);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, trailPos);
+      gl.bindBuffer(gl.ARRAY_BUFFER, trailInfoBuf);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, trailInfo);
+      gl.uniformMatrix4fv(gl.getUniformLocation(progTrail, 'uProj'), false, proj);
+      gl.uniformMatrix4fv(gl.getUniformLocation(progTrail, 'uView'), false, view);
+      gl.uniform1f(gl.getUniformLocation(progTrail, 'uPixelRatio'), dpr);
+      gl.uniform3fv(gl.getUniformLocation(progTrail, 'uC2'), pal.c2);
+      gl.uniform3fv(gl.getUniformLocation(progTrail, 'uC3'), pal.c3);
+      gl.drawArrays(gl.POINTS, 0, TRAIL_MAX);
+
+      // 2. Bloom Threshold -> Half-res FBO
+      gl.disable(gl.BLEND);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, bloom1A.fbo);
+      gl.viewport(0, 0, bloom1A.w, bloom1A.h);
+      gl.useProgram(progThreshold);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, sceneFBO.tex);
+      gl.uniform1i(gl.getUniformLocation(progThreshold, 'uTex'), 0);
+      drawQuad(progThreshold);
+
+      // 3. Separable Gaussian Blur on bloom1 (1/2 res)
+      gl.useProgram(progBlur);
+      gl.uniform1i(gl.getUniformLocation(progBlur, 'uTex'), 0);
+
+      gl.bindFramebuffer(gl.FRAMEBUFFER, bloom1B.fbo);
+      gl.bindTexture(gl.TEXTURE_2D, bloom1A.tex);
+      gl.uniform2f(gl.getUniformLocation(progBlur, 'uDir'), 1.6 / bloom1A.w, 0.0);
+      drawQuad(progBlur);
+
+      gl.bindFramebuffer(gl.FRAMEBUFFER, bloom1A.fbo);
+      gl.bindTexture(gl.TEXTURE_2D, bloom1B.tex);
+      gl.uniform2f(gl.getUniformLocation(progBlur, 'uDir'), 0.0, 1.6 / bloom1A.h);
+      drawQuad(progBlur);
+
+      // 4. Wide Glow Blur on bloom2 (1/4 res)
+      gl.viewport(0, 0, bloom2A.w, bloom2A.h);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, bloom2B.fbo);
+      gl.bindTexture(gl.TEXTURE_2D, bloom1A.tex);
+      gl.uniform2f(gl.getUniformLocation(progBlur, 'uDir'), 2.4 / bloom2A.w, 0.0);
+      drawQuad(progBlur);
+
+      gl.bindFramebuffer(gl.FRAMEBUFFER, bloom2A.fbo);
+      gl.bindTexture(gl.TEXTURE_2D, bloom2B.tex);
+      gl.uniform2f(gl.getUniformLocation(progBlur, 'uDir'), 0.0, 2.4 / bloom2A.h);
+      drawQuad(progBlur);
+
+      // Extra pass for ultra-silky atmospheric bloom
+      gl.bindFramebuffer(gl.FRAMEBUFFER, bloom2B.fbo);
+      gl.bindTexture(gl.TEXTURE_2D, bloom2A.tex);
+      gl.uniform2f(gl.getUniformLocation(progBlur, 'uDir'), 3.2 / bloom2A.w, 0.0);
+      drawQuad(progBlur);
+
+      gl.bindFramebuffer(gl.FRAMEBUFFER, bloom2A.fbo);
+      gl.bindTexture(gl.TEXTURE_2D, bloom2B.tex);
+      gl.uniform2f(gl.getUniformLocation(progBlur, 'uDir'), 0.0, 3.2 / bloom2A.h);
+      drawQuad(progBlur);
+
+      // 5. Final ACES Tone-Mapped Composite to Screen
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.viewport(0, 0, vpW, vpH);
+      gl.useProgram(progComposite);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, sceneFBO.tex);
+      gl.uniform1i(gl.getUniformLocation(progComposite, 'uScene'), 0);
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, bloom1A.tex);
+      gl.uniform1i(gl.getUniformLocation(progComposite, 'uBloom1'), 1);
+      gl.activeTexture(gl.TEXTURE2);
+      gl.bindTexture(gl.TEXTURE_2D, bloom2A.tex);
+      gl.uniform1i(gl.getUniformLocation(progComposite, 'uBloom2'), 2);
+      drawQuad(progComposite);
+
+      requestAnimationFrame(render);
+    }
+
+    function smoothstepJS(edge0, edge1, x) {
+      const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+      return t * t * (3 - 2 * t);
+    }
+
+    requestAnimationFrame(render);
+  })();
+  </script>
+</body>
+</html>
